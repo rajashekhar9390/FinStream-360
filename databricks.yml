@@ -1,0 +1,26 @@
+bundle:
+  name: finstream360
+variables:
+  cluster:
+    description: Existing dedicated development cluster ID
+  catalog:
+    default: main
+resources:
+  jobs:
+    settlement:
+      name: finstream360-settlement
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: ingest
+          existing_cluster_id: ${var.cluster}
+          notebook_task:
+            notebook_path: ./stream.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: finstream
+              source: files
+              mode: batch
+targets:
+  dev:
+    default: true
+    mode: development

@@ -1,0 +1,19 @@
+{
+ "name":"PL_FinStream_Files",
+ "properties":{
+   "parameters":{"feeds":{"type":"Array","defaultValue":["payments.jsonl","late.jsonl"]}},
+   "activities":[
+    {"name":"Land event files","type":"ForEach","typeProperties":{
+     "items":{"type":"Expression","value":"@pipeline().parameters.feeds"},
+     "isSequential":true,
+     "activities":[{"name":"Copy binary","type":"Copy","policy":{"retry":2,"retryIntervalInSeconds":30},
+      "inputs":[{"referenceName":"DS_Switch","type":"DatasetReference","parameters":{"file":{"type":"Expression","value":"@item()"}}}],
+      "outputs":[{"referenceName":"DS_Incoming","type":"DatasetReference","parameters":{"file":{"type":"Expression","value":"@item()"}}}],
+      "typeProperties":{"source":{"type":"BinarySource","storeSettings":{"type":"AzureBlobStorageReadSettings"}},"sink":{"type":"BinarySink","storeSettings":{"type":"AzureBlobFSWriteSettings"}}}}]}},
+    {"name":"Process landed events","type":"DatabricksNotebook",
+     "dependsOn":[{"activity":"Land event files","dependencyConditions":["Succeeded"]}],
+     "linkedServiceName":{"referenceName":"LS_Databricks","type":"LinkedServiceReference"},
+     "typeProperties":{"notebookPath":"/Shared/finstream/stream","baseParameters":{"source":"files","mode":"batch"}}}
+   ]
+ }
+}

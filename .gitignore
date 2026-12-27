@@ -1,0 +1,9 @@
+__pycache__/
+*.db
+*.jsonl
+*.csv
+.env*
+.databricks/
+run/
+million/
+demo*/

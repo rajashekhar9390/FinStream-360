@@ -1,0 +1,11 @@
+{
+  "bronze": 1027256,
+  "rejects": 4000,
+  "payments": 1000000,
+  "statement": 926992,
+  "FAILED": 58823,
+  "POSTED": 927921,
+  "REVERSED": 13256,
+  "exceptions": 2775,
+  "initial_exceptions": 16031
+}

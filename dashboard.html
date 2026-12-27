@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinStream 360 • Settlement desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08172b;color:#f5faff;font:14px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:24px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small,label{font-size:11px;font-weight:650;letter-spacing:1.2px;color:#98b5d0;text-transform:uppercase}em{font-style:normal;color:#54e3c0}h1{font-size:clamp(21px,3vw,30px);letter-spacing:-.8px;margin:5px 0}select{background:#142b47;color:white;padding:10px;border:1px solid #34526e;border-radius:8px;font-weight:600}section{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 12px}article{background:#102440;border:1px solid #243e5c;border-radius:14px;padding:17px;min-width:0}b{display:block;font-size:clamp(19px,2.6vw,29px);margin:7px 0;letter-spacing:-.6px;font-variant-numeric:tabular-nums}p{color:#afc6de;font-size:13px;line-height:1.55;margin:5px 0}.charts{display:grid;grid-template-columns:1.9fr 1fr;gap:12px}h2{margin:0;font-size:16px}svg{width:100%;display:block}i{display:block;background:#294260;border-radius:6px;height:7px;margin:8px 0 17px}u{display:block;height:100%;border-radius:6px;background:#ffae74}footer{margin-top:15px;color:#9ebad7;font-size:12px}#note{color:#54e3c0;font-size:14px}#mix{margin-top:17px}#detail{min-height:21px}rect:hover,rect:focus{fill:white} @media(max-width:740px){section{grid-template-columns:1fr 1fr}.charts{grid-template-columns:1fr}main{padding:13px}article{padding:12px}small{font-size:10px}select{font-size:12px}}
+</style>
+<main><header><div><small><em>FinStream 360</em>　/　January 2026</small><h1>Settlement reconciliation</h1></div>
+<div><select id="channel" aria-label="Payment channel"><option value="">All channels</option><option>UPI</option><option>CARD</option><option>ATM</option><option>LOAN</option></select>
+<select id="phase" aria-label="Processing stage"><option value="after">After reversals</option><option value="before">Before reversals</option></select></div></header>
+<p id="note" aria-live="polite"></p>
+<section id="metrics"></section>
+<div class="charts"><article><div class="line"><h2>Daily posted value</h2><small>₹ crore</small></div>
+<svg id="plot" viewBox="0 0 560 185" role="group" aria-label="Posted payments by date"></svg>
+<p id="detail">Select a bar to inspect a day.</p></article>
+<article><h2>Open exceptions</h2><div id="mix"></div><p id="foot"></p></article></div>
+<footer>Simulated INR payments · Local batch snapshot · Amounts rounded for display · 1 crore = 10 million</footer></main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id),fmt=x=>x.toLocaleString('en-IN'),cr=x=>'₹'+(x/1e9).toFixed(2)+' Cr';
+function render(){
+ const pick=el('channel').value,which=el('phase').value,filter=k=>data[k].filter(r=>!pick||r[1]===pick);
+ const sum=(rows,i)=>rows.reduce((a,r)=>a+r[i],0),errors=r=>sum(r,5)+sum(r,6)+sum(r,7);
+ const rows=filter(which),n=errors(rows),total=sum(rows,2),before=errors(filter('before')),after=errors(filter('after'));
+ el('note').textContent=fmt(before-after)+' exceptions cleared by late reversals  ·  '+fmt(before)+' → '+fmt(after);
+ const cards=[['Posted value',cr(sum(rows,3)),fmt(total-sum(rows,7))+' posted payments'],['Match rate',total?((total-n)*100/total).toFixed(2)+'%':'—','By transaction ID and value'],['Open items',fmt(n),'Require investigation'],['Absolute gap',cr(sum(rows,8)),'Sum of absolute differences']];
+ el('metrics').innerHTML=cards.map(([k,v,m],i)=>'<article><small>'+k+'</small><b style="color:'+['white','#54e3c0','#ffb782','white'][i]+'">'+v+'</b><p>'+m+'</p></article>').join('');
+ el('mix').innerHTML=['Missing settlement','Amount mismatch','Statement only'].map((s,i)=>'<div class="line">'+s+'<strong>'+fmt(sum(rows,5+i))+'</strong></div><i><u style="width:'+100*sum(rows,5+i)/(n||1)+'%;background:'+['#ffb782','#84abff','#54e3c0'][i]+'"></u></i>').join('');
+ el('foot').textContent=pick?'Unassigned statement rows excluded.':'Statement-only items have no assigned channel.';
+ const days=Array.from({length:31},(_,i)=>rows.filter(r=>+r[0].slice(-2)===i+1)),peak=Math.max(1,...days.map(d=>sum(d,3)));
+ const yMax=Math.ceil(peak/1e9)||1;
+ el('plot').innerHTML=[0,.5,1].map(f=>'<path stroke="#34516a" d="M40 '+(155-f*130)+'h516"/><text x="0" y="'+(159-f*130)+'" fill="#aac5dc" font-size="13">'+f*yMax+'</text>').join('')+days.map((d,i)=>{
+ const h=130*sum(d,3)/(yMax*1e9),x=42+i*16.6;
+ return '<rect tabindex="0" aria-label="January '+(i+1)+' '+cr(sum(d,3))+'" x="'+x+'" y="'+(155-h)+'" width="11" height="'+h+'" rx="3" fill="'+(sum(d,3)===peak?'#54e3c0':'#739fff')+'"/>'+(i%5?'':'<text fill="#aac5dc" x="'+x+'" y="177" font-size="13">'+(i+1)+'</text>')}).join('');
+ const show=i=>el('detail').textContent=(i+1)+' Jan  ·  '+cr(sum(days[i],3))+' posted  ·  '+fmt(errors(days[i]))+' exceptions';
+ el('plot').querySelectorAll('rect').forEach((r,i)=>r.onfocus=r.onpointerenter=r.onclick=()=>show(i));show(days.findIndex(d=>sum(d,3)===peak)<0?0:days.findIndex(d=>sum(d,3)===peak));
+}
+el('phase').onchange=el('channel').onchange=render;render();
+</script></html>
