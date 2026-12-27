@@ -7,6 +7,27 @@ A payment switch says a transaction posted, but the settlement statement has no 
 
 ![Settlement dashboard with simulated payments](preview.jpg)
 
+## What ran
+
+| Environment | Test | Verified result |
+|---|---|---|
+| Azure Data Factory and ADLS Gen2 | ForEach and Copy moved two JSONL feeds within the lake | Both files matched the originals byte for byte. Recomputing the results in Cloud Shell reproduced every aggregate. |
+| Apache Spark 4.0.1 and Delta Lake 4.0.0, local | Applied 132 reversals to 10,000 synthetic payments, then replayed them | Exceptions fell from 161 to 29. Delta history showed 132 updates on the first merge and zero on replay. |
+| Python and SQLite, local | Reconciled one million synthetic payments | The dashboard shows this larger run. |
+
+[Azure test details](AZURE.md) · [PySpark notebook](FinStream360_Free.py) · [Console output](execution.txt) · [Delta checks](verified.json)
+
+The Spark notebook regenerates the small fixture independently. It was imported into Databricks Free Edition. Execution there remains unverified. The Azure copy test and the local Spark test ran separately.
+
+### Replay the Spark test
+
+Use Python 3.12 and Java 21 in a fresh environment. The first run downloads dependencies from PyPI and Maven. The runner supplies the Spark session and console display function. It creates a separate local schema on each run and replaces verified.json.
+
+~~~sh
+python -m pip install pyspark==4.0.1 delta-spark==4.0.0
+python execute.py
+~~~
+
 ## January close
 
 | Local run | Result |
@@ -61,7 +82,7 @@ flowchart TD
  G --> M
 ~~~
 
-**Local execution** uses Python and SQLite. **Azure implementation** includes a Databricks notebook, bundle, Event Hubs producer and ADF template. Cloud deployment and throughput remain unverified. The portfolio displays a frozen local result in HTML and JavaScript.
+The portfolio dashboard is a static snapshot with interactive filters. The Event Hubs and Azure Databricks streaming path is supplied for development and has not been tested in Azure.
 
 ## Design choices
 

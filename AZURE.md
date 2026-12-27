@@ -1,6 +1,16 @@
 # Azure development runbook
 
-These assets are supplied for a development workspace. Only local results are benchmarked. Compute, storage and event ingestion may incur charges.
+## Verified copy test
+
+In Central India, the PL_FinStream_Land pipeline copied payments.jsonl and late.jsonl from switch/ to incoming/ in the private landing container. ADF used its managed identity, scoped to the container. The factory used ForEach and a binary Copy activity. The run succeeded.
+
+After download, both files passed a byte comparison. A Python and SQLite run in Azure Cloud Shell used those files and the original customer and statement fixtures. All aggregates matched the reference run. Of 10,000 payments, 9,280 were posted, 588 failed and 132 were reversed. The final 29 exceptions included 18 differences, 10 missing settlements and one statement-only item.
+
+The deployed copy pipeline uses ADLS Gen2 at both ends. The separate adf.json template below uses Blob Storage as a source and adds a notebook activity. It was not the pipeline run in this test.
+
+## Optional Azure Databricks architecture
+
+The following steps describe a separate development deployment. Compute, storage and event ingestion may incur charges.
 
 ~~~mermaid
 flowchart TD

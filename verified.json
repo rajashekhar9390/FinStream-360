@@ -1,0 +1,28 @@
+{
+  "engine": "Apache Spark local[2]",
+  "spark": "4.0.1",
+  "delta": "4.0.0",
+  "schema": "finstream360_eff9fc02a2",
+  "status": {
+    "FAILED": 588,
+    "POSTED": 9280,
+    "REVERSED": 132
+  },
+  "reconciliation": {
+    "different": 18,
+    "matched": 9252,
+    "missing": 10,
+    "unexpected": 1
+  },
+  "counts": {
+    "raw_payments": 10140,
+    "raw_late": 132,
+    "rejects": 40,
+    "payments": 10000,
+    "statement": 9271
+  },
+  "merge_updates": [
+    132,
+    0
+  ]
+}
